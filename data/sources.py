@@ -39,6 +39,13 @@ query ($page: Int, $perPage: Int, $minPop: Int) {
 """
 )
 
+# То же, но с верхней границей популярности: AniList отдаёт не больше 5000 записей
+# (100 страниц) на один запрос, дальше — следующее «окно» ниже по популярности.
+ANILIST_WINDOW_QUERY = ANILIST_PAGE_QUERY.replace(
+    "$minPop: Int)", "$minPop: Int, $maxPop: Int)"
+).replace("popularity_greater: $minPop,", "popularity_greater: $minPop, popularity_lesser: $maxPop,")
+ANILIST_MAX_PAGES = 100
+
 SHIKIMORI_QUERY = """
 query ($ids: String!, $limit: PositiveInt) {
   animes(ids: $ids, limit: $limit) { id malId name russian description }
@@ -65,17 +72,21 @@ def shikimori_client() -> CachedClient:
     )
 
 
-def anilist_page(client: CachedClient, page: int, min_popularity: int = 0) -> tuple[list[dict[str, Any]], bool]:
+def anilist_page(
+    client: CachedClient, page: int, min_popularity: int = 0, max_popularity: int | None = None
+) -> tuple[list[dict[str, Any]], bool]:
     """Одна страница аниме по убыванию популярности: (записи, есть ли следующая)."""
     cfg = load_config()
-    payload = {
-        "query": ANILIST_PAGE_QUERY,
-        "variables": {
-            "page": page,
-            "perPage": cfg.get_path("sources.anilist.per_page", 50),
-            "minPop": min_popularity,
-        },
+    variables: dict[str, Any] = {
+        "page": page,
+        "perPage": cfg.get_path("sources.anilist.per_page", 50),
+        "minPop": min_popularity,
     }
+    query = ANILIST_PAGE_QUERY
+    if max_popularity is not None:
+        query = ANILIST_WINDOW_QUERY
+        variables["maxPop"] = max_popularity
+    payload = {"query": query, "variables": variables}
     data = client.request("POST", cfg.get_path("sources.anilist.url"), payload)
     if "errors" in data:
         raise RuntimeError(f"AniList: {data['errors']}")

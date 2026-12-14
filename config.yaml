@@ -4,11 +4,13 @@
 paths:
   raw_tmdb_movies: data/raw/tmdb/TMDB_movie_dataset_v11.csv
   raw_tmdb_tv: data/raw/tmdb/TMDB_tv_dataset_v3.csv
-  tmdb_filtered_dir: data/tmdb_filtered     # отфильтрованные дампы (.csv.gz) — лежат в git
+  snapshots_dir: data/snapshots              # отфильтрованные выгрузки (.gz) — лежат в git
+  raw_dir: data/raw                          # полные выгрузки (не в git)
   cache_dir: data/cache                      # сырые ответы API (не в git)
   posters_dir: data/posters                  # кэш постеров (не в git)
   sample_dir: data/sample_catalog            # маленький каталог в репозитории
-  catalog_dir: data/catalog                  # catalog.parquet + features.npy
+  catalog_dir: data/catalog                  # catalog.parquet + features.npy (в git)
+  sample_built_dir: data/sample_catalog/built
   mappings_dir: data/mappings
   rules_dir: rules
   logs_dir: logs
@@ -47,6 +49,8 @@ catalog:
     movie: 500
     series: 300
   min_score: 0.0                     # нормированная оценка [0, 1]
+  exclude_anilist_genres: [Hentai]   # можно добавить Ecchi
+  drop_featureless: true             # тайтлы без единого признака подбор не умеет сравнивать
   # длина серии по умолчанию, если в дампе 0 (у ~половины сериалов TMDB)
   default_episode_minutes:
     animation: 22
@@ -58,6 +62,10 @@ catalog:
     other: 0.7
     keyword_theme: 0.6
   short_description_sentences: 2
+  short_description_max_chars: 240
+  default_anime_episodes: 12         # если у онгоинга не указано число серий
+  default_anime_episode_minutes: 24
+  default_movie_minutes: 100
 
 sample_catalog:
   anime: 180
@@ -68,6 +76,10 @@ sample_catalog:
 
 posters:
   prefetch_top_n: 500
+  min_interval_s: 0.05
+
+tmdb_ru:
+  top_n: 3000                        # для скольких тайтлов TMDB запросить русский текст (нужен токен)
 
 # ---------------------------------------------------------------- подбор
 recommender:

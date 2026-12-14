@@ -4,6 +4,7 @@ data/cache/
 data/posters/
 
 logs/
+logs_*.txt
 
 # Секреты (ключ TMDB)
 .env

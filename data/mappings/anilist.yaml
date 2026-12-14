@@ -1,0 +1,94 @@
+# AniList → общие признаки.
+# Значение — признак, список признаков или {признак: вес}.
+# μ(признак) = max по источникам: жанр даёт 1.0 · вес, тег — rank/100 · вес.
+# Жанры и теги, которых нет в таблице, игнорируются.
+
+genres:
+  Action: action
+  Adventure: adventure
+  Comedy: comedy
+  Drama: drama
+  Fantasy: fantasy
+  Horror: horror
+  Mahou Shoujo: {magic: 1.0, kids: 0.4}
+  Mecha: mecha
+  Music: music
+  Mystery: mystery
+  Romance: romance
+  Sci-Fi: scifi
+  Slice of Life: slice_of_life
+  Sports: sports
+  Supernatural: supernatural
+  Thriller: thriller
+
+tags:
+  # космос и фантастика
+  Space: space
+  Space Opera: {space: 1.0, scifi: 0.8}
+  Aliens: {scifi: 0.8, space: 0.4}
+  Robots: {mecha: 0.7, scifi: 0.5}
+  Real Robot: mecha
+  Super Robot: mecha
+  Cyberpunk: cyberpunk
+  Cyborg: {cyberpunk: 0.6, scifi: 0.6}
+  Virtual World: {isekai: 0.7, scifi: 0.5}
+  Time Manipulation: time_travel
+  Time Loop: time_travel
+  Time Skip: {time_travel: 0.3}
+  Post-Apocalyptic: post_apocalyptic
+  Dystopian: {post_apocalyptic: 0.5, dark: 0.6}
+  # фэнтези и магия
+  Magic: magic
+  Witch: magic
+  Isekai: isekai
+  Reincarnation: {isekai: 0.6}
+  Gods: supernatural
+  Demons: {supernatural: 0.8, monsters: 0.6}
+  Youkai: {supernatural: 0.8, monsters: 0.6}
+  Vampire: {monsters: 0.8, horror: 0.4}
+  Zombie: {monsters: 0.8, horror: 0.7, survival: 0.6}
+  Kaiju: monsters
+  Monster Girl: {monsters: 0.4}
+  Super Power: {superhero: 0.7}
+  Superhero: superhero
+  # жизнь
+  School: school
+  School Club: school
+  Primarily Teen Cast: {school: 0.3}
+  Iyashikei: {slice_of_life: 1.0}
+  Family Life: family
+  Kids: kids
+  Food: cooking
+  Anthropomorphism: talking_animals
+  Animals: {talking_animals: 0.5}
+  Primarily Animal Cast: talking_animals
+  Boarding School: school
+  E-Sports: sports
+  Ice Sports: sports
+  Musical Theater: music
+  Band: music
+  Idol: music
+  # приключения, бой
+  Martial Arts: martial_arts
+  Samurai: {martial_arts: 0.8, history: 0.5}
+  Ninja: martial_arts
+  Survival: survival
+  Travel: adventure
+  # тяжёлое
+  Military: {war: 0.8}
+  War: war
+  Historical: history
+  Tragedy: tragedy
+  Gore: dark
+  Crime: crime
+  Detective: {mystery: 1.0, crime: 0.6}
+  Police: crime
+  Mafia: crime
+  Yakuza: crime
+  Philosophy: {psychological: 0.5}
+  # юмор
+  Parody: parody
+  Satire: parody
+  Surreal Comedy: {parody: 0.8, comedy: 0.6}
+  Slapstick: comedy
+  Episodic: {slice_of_life: 0.3}

@@ -1,0 +1,86 @@
+# TMDB → общие признаки.
+# Жанры: первый жанр тайтла μ = 1.0, остальные 0.7 (config: catalog.tmdb_genre_mu).
+# Ключевые слова (только у фильмов): μ = 0.6 · вес.
+# Animation и TV Movie не признаки — по ним определяется тип тайтла.
+
+genres:
+  Action: action
+  Adventure: adventure
+  Comedy: comedy
+  Crime: crime
+  Documentary: documentary
+  Drama: drama
+  Family: family
+  Fantasy: fantasy
+  History: history
+  Horror: horror
+  Music: music
+  Mystery: mystery
+  Romance: romance
+  Science Fiction: scifi
+  Thriller: thriller
+  War: war
+  Western: western
+  # жанры сериалов
+  Action & Adventure: [action, adventure]
+  Sci-Fi & Fantasy: [scifi, fantasy]
+  War & Politics: war
+  Kids: kids
+  Soap: {drama: 0.7, romance: 0.5}
+
+keywords:
+  space: space
+  outer space: space
+  spacecraft: space
+  space travel: space
+  alien: {scifi: 1.0}
+  magic: magic
+  wizard: magic
+  witch: magic
+  sorcery: magic
+  high school: school
+  school: school
+  time travel: time_travel
+  time loop: time_travel
+  talking animal: talking_animals
+  anthropomorphism: talking_animals
+  animal protagonist: talking_animals
+  superhero: superhero
+  based on comic: {superhero: 0.5}
+  martial arts: martial_arts
+  kung fu: martial_arts
+  post-apocalyptic future: post_apocalyptic
+  dystopia: {post_apocalyptic: 0.6, dark: 0.5}
+  cyberpunk: cyberpunk
+  survival: survival
+  robot: mecha
+  giant robot: mecha
+  mecha: mecha
+  sports: sports
+  football (soccer): sports
+  basketball: sports
+  boxing: sports
+  parallel world: isekai
+  alternate dimension: isekai
+  parody: parody
+  spoof: parody
+  satire: parody
+  cooking: cooking
+  chef: cooking
+  food: cooking
+  monster: monsters
+  kaiju: monsters
+  zombie: {monsters: 1.0, horror: 0.6}
+  vampire: monsters
+  serial killer: {crime: 1.0, dark: 0.6}
+  detective: {mystery: 1.0, crime: 0.6}
+  tragedy: tragedy
+  gore: dark
+  splatter: dark
+  musical: music
+  slice of life: slice_of_life
+  dinosaur: {adventure: 0.5, monsters: 0.4}
+  princess: {fantasy: 0.5, family: 0.4}
+  fairy tale: {fantasy: 0.8, family: 0.6}
+  mythology: {fantasy: 0.6, supernatural: 0.5}
+  ghost: {supernatural: 1.0, horror: 0.5}

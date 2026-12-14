@@ -1,0 +1,50 @@
+# Общее пространство признаков каталога (жанры и темы).
+#
+# mood: [лёгкость, напряжённость], обе в [0, 1]
+#   лёгкость:      0 — тяжёлое, 1 — лёгкое
+#   напряжённость: 0 — спокойное, 1 — напряжённое
+# Настроение тайтла = среднее mood его признаков, взвешенное степенями принадлежности.
+
+features:
+  action:           {label: экшен,                    mood: [0.50, 0.80]}
+  adventure:        {label: приключения,              mood: [0.70, 0.55]}
+  comedy:           {label: комедия,                  mood: [0.95, 0.20]}
+  drama:            {label: драма,                    mood: [0.30, 0.50]}
+  fantasy:          {label: фэнтези,                  mood: [0.60, 0.50]}
+  scifi:            {label: фантастика,               mood: [0.45, 0.60]}
+  horror:           {label: ужасы,                    mood: [0.10, 0.95]}
+  mystery:          {label: загадка и детектив,       mood: [0.35, 0.75]}
+  thriller:         {label: триллер,                  mood: [0.20, 0.90]}
+  romance:          {label: романтика,                mood: [0.70, 0.30]}
+  slice_of_life:    {label: повседневность,           mood: [0.85, 0.10]}
+  sports:           {label: спорт,                    mood: [0.70, 0.60]}
+  music:            {label: музыка,                   mood: [0.80, 0.20]}
+  family:           {label: семейное,                 mood: [0.85, 0.20]}
+  kids:             {label: детское,                  mood: [0.90, 0.15]}
+  crime:            {label: криминал,                 mood: [0.25, 0.75]}
+  war:              {label: война,                    mood: [0.10, 0.85]}
+  history:          {label: история,                  mood: [0.35, 0.45]}
+  psychological:    {label: психологическое,          mood: [0.15, 0.70]}
+  supernatural:     {label: сверхъестественное,       mood: [0.40, 0.60]}
+  mecha:            {label: роботы и меха,            mood: [0.45, 0.70]}
+  space:            {label: космос,                   mood: [0.50, 0.55]}
+  magic:            {label: магия,                    mood: [0.65, 0.45]}
+  school:           {label: школа,                    mood: [0.75, 0.30]}
+  isekai:           {label: исекай и другие миры,     mood: [0.70, 0.50]}
+  time_travel:      {label: путешествия во времени,   mood: [0.45, 0.60]}
+  talking_animals:  {label: говорящие животные,       mood: [0.90, 0.20]}
+  superhero:        {label: супергерои,               mood: [0.60, 0.70]}
+  martial_arts:     {label: боевые искусства,         mood: [0.50, 0.75]}
+  post_apocalyptic: {label: постапокалипсис,          mood: [0.15, 0.80]}
+  cyberpunk:        {label: киберпанк,                mood: [0.30, 0.70]}
+  survival:         {label: выживание,                mood: [0.20, 0.85]}
+  documentary:      {label: документальное,           mood: [0.50, 0.20]}
+  western:          {label: вестерн,                  mood: [0.40, 0.60]}
+  tragedy:          {label: трагедия,                 mood: [0.05, 0.60]}
+  parody:           {label: пародия и абсурд,         mood: [0.95, 0.25]}
+  cooking:          {label: еда и кулинария,          mood: [0.90, 0.10]}
+  monsters:         {label: монстры,                  mood: [0.40, 0.70]}
+  dark:             {label: мрачное,                  mood: [0.05, 0.80]}
+
+# Настроение по умолчанию, если у тайтла нет ни одного признака с mood
+default_mood: [0.5, 0.5]

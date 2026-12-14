@@ -43,11 +43,31 @@ pytest
 В репозитории лежит маленький каталог `data/sample_catalog/` (~300 тайтлов: 180 аниме,
 70 мультфильмов и мультсериалов, 50 фильмов и сериалов) — с ним всё работает без загрузок.
 
-Пересобрать его:
+Готовые данные уже лежат в git:
+- `data/catalog/` — собранный полный каталог (`catalog.parquet`, `features.npy`, `catalog_meta.json`);
+- `data/snapshots/` — отфильтрованные выгрузки источников (`.gz`), из которых каталог пересобирается без интернета;
+- `data/sample_catalog/` — маленький каталог для тестов и быстрого старта.
+
+Пересобрать всё с нуля (каждый шаг возобновляемый, сырые ответы кэшируются в `data/cache/`):
 
 ```powershell
-python -m data.make_sample_catalog
+python -m data.fetch_anilist          # всё аниме выше порога популярности (запасной путь: --source manami)
+python -m data.fetch_shikimori        # русские названия и описания аниме
+python -m data.load_tmdb_dumps        # фильтр дампов TMDB (с токеном: --ru для русских описаний)
+python -m data.build_catalog          # → data/catalog/
+python -m data.prefetch_posters       # постеры топ-N в data/posters/ для работы без интернета
 ```
+
+Маленький каталог:
+
+```powershell
+python -m data.make_sample_catalog    # срез источников → data/sample_catalog/
+python -m data.build_catalog --sample # → data/sample_catalog/built/
+```
+
+Признаки, жанры и настроения задаются таблицами в `data/mappings/*.yaml`:
+- `features.yaml` — 39 общих признаков и их настроение (лёгкость, напряжённость);
+- `anilist.yaml`, `tmdb.yaml` — какие жанры, теги и ключевые слова каким признакам соответствуют.
 
 Полные данные:
 
