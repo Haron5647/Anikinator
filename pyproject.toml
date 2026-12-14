@@ -9,3 +9,4 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["network: тесты, которым нужен интернет"]
 addopts = "-m 'not network'"
+filterwarnings = ["ignore::DeprecationWarning:skfuzzy.*"]
