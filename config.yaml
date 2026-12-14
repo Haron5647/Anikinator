@@ -1,0 +1,120 @@
+# Anikinator — все настраиваемые числа проекта.
+# Код не должен содержать «магических» порогов: всё берётся отсюда.
+
+paths:
+  raw_tmdb_movies: data/raw/tmdb/TMDB_movie_dataset_v11.csv
+  raw_tmdb_tv: data/raw/tmdb/TMDB_tv_dataset_v3.csv
+  tmdb_filtered_dir: data/tmdb_filtered     # отфильтрованные дампы (.csv.gz) — лежат в git
+  cache_dir: data/cache                      # сырые ответы API (не в git)
+  posters_dir: data/posters                  # кэш постеров (не в git)
+  sample_dir: data/sample_catalog            # маленький каталог в репозитории
+  catalog_dir: data/catalog                  # catalog.parquet + features.npy
+  mappings_dir: data/mappings
+  rules_dir: rules
+  logs_dir: logs
+
+# ---------------------------------------------------------------- источники
+sources:
+  user_agent: Anikinator
+  anilist:
+    url: https://graphql.anilist.co
+    per_page: 50
+    max_requests_per_minute: 30      # штатно 90, но часто урезан до 30
+    retry_after_default_s: 60
+  shikimori:
+    url: https://shikimori.io/api/graphql
+    batch_size: 50
+    min_interval_s: 0.25             # не чаще 4 запросов в секунду
+  tmdb_api:
+    url: https://api.themoviedb.org/3
+    language: ru-RU
+    min_interval_s: 0.05
+  tmdb_images:
+    base_url: https://image.tmdb.org/t/p
+    poster_size: w342
+  manami:
+    url: https://github.com/manami-project/anime-offline-database/releases/latest/download/anime-offline-database-minified.json
+  http:
+    timeout_s: 30
+    max_retries: 5
+
+# ---------------------------------------------------------------- отбор каталога
+catalog:
+  # минимальная популярность (AniList: popularity; TMDB: vote_count)
+  min_popularity:
+    anime: 5000
+    cartoon: 50
+    movie: 500
+    series: 300
+  min_score: 0.0                     # нормированная оценка [0, 1]
+  # длина серии по умолчанию, если в дампе 0 (у ~половины сериалов TMDB)
+  default_episode_minutes:
+    animation: 22
+    comedy: 25
+    drama: 45
+    other: 40
+  tmdb_genre_mu:
+    first: 1.0
+    other: 0.7
+    keyword_theme: 0.6
+  short_description_sentences: 2
+
+sample_catalog:
+  anime: 180
+  cartoon_movies: 50
+  cartoon_series: 20
+  movies: 30
+  series: 20
+
+posters:
+  prefetch_top_n: 500
+
+# ---------------------------------------------------------------- подбор
+recommender:
+  like_floor: 0.2                    # like = floor + (1 - floor) · совпадение
+  score_quality_base: 0.7            # (0.7 + 0.3 · оценка)
+  recent_shown_window: 20            # сколько последних показанных не повторять
+  eta_start: 0.3
+  eta_decay: 0.9
+  eta_min: 0.1
+  watched_eta_mult: 1.5
+  reject_eta_mult: 0.5               # отверг B при выбранном A: η/2
+
+# бюджет времени, трапеции над минутами: [a, b, c, d]
+time_budget:
+  evening:    [0, 0, 150, 240]       # «вечер»
+  few_evenings: [90, 240, 600, 900]  # «пара вечеров»
+  long:       [400, 900, 100000, 100000]  # «надолго»
+
+# цели настроения на осях (лёгкость, напряжённость), в [0, 1]
+moods:
+  laugh:  [0.9, 0.2]                 # посмеяться
+  thrill: [0.4, 0.9]                 # понервничать
+  think:  [0.2, 0.4]                 # подумать
+  relax:  [0.8, 0.1]                 # расслабиться
+
+# ---------------------------------------------------------------- интерфейс
+behavior:
+  smoothing: 0.2                     # s ← (1 − α)·s + α·x
+
+ui:
+  input_block_every_n_steps: 5
+  defuzz_resolution: 201             # точек дискретизации выходной шкалы
+  stage_thresholds: [0.33, 0.66]     # исследовать | уточнять | рекомендовать
+  voice_mode_thresholds: [0.35, 0.65]  # без голоса | с микрофоном | голос главный
+  search_bar_threshold: 0.5
+  layout_hide_threshold: 0.35        # блок «Раскладка»: ниже — кнопка уходит в меню
+  cards_min: 1
+  cards_max: 4
+
+session:
+  storage: memory                    # memory (по ТЗ: удаляется после сессии) | sqlite
+  idle_ttl_minutes: 30
+  anonymous_log: false               # анонимный лог шагов для эксперимента
+
+nlu:
+  title_match_min_score: 80          # rapidfuzz, 0–100
+
+server:
+  host: 127.0.0.1
+  port: 8000

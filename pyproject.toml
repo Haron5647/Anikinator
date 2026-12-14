@@ -1,0 +1,11 @@
+[project]
+name = "anikinator"
+version = "0.1.0"
+description = "Подбор аниме и мультфильмов с адаптивным мультимодальным интерфейсом на нечётком логическом выводе"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["network: тесты, которым нужен интернет"]
+addopts = "-m 'not network'"

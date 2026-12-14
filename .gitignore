@@ -1,0 +1,15 @@
+# Сырые дампы и кэши — большие, в git не кладём
+data/raw/
+data/cache/
+data/posters/
+
+logs/
+
+# Секреты (ключ TMDB)
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
