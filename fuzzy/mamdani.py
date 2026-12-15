@@ -285,15 +285,31 @@ class MamdaniSystem:
             lo, hi = v.universe
             end = hi - (hi - lo) / points_per_input if v.period else hi   # на цикле hi ≡ lo
             axes[n] = np.linspace(lo, end, points_per_input)
-        worst, worst_point = float("inf"), {}
+        per_output = self.coverage_by_output(points_per_input)
+        name = min(per_output, key=lambda n: per_output[n][0])
+        return per_output[name]
+
+    def coverage_by_output(self, points_per_input: int = 5) -> dict[str, tuple[float, dict[str, float]]]:
+        """Полнота отдельно для каждого выхода: при любых входах для него должно
+        сработать хотя бы одно правило (иначе выход возьмётся по умолчанию)."""
+        axes = {}
+        for n, v in self.inputs.items():
+            lo, hi = v.universe
+            end = hi - (hi - lo) / points_per_input if v.period else hi   # на цикле hi ≡ lo
+            axes[n] = np.linspace(lo, end, points_per_input)
+        rules_of = {o: [k for k, r in enumerate(self.rules) if any(c.var == o for c in r.consequents)]
+                    for o in self.outputs}
+        worst: dict[str, tuple[float, dict[str, float]]] = {o: (float("inf"), {}) for o in self.outputs}
         names = list(axes)
         for combo in itertools.product(*axes.values()):
             point = dict(zip(names, map(float, combo)))
             _, mu = self.fuzzify(point)
-            best = max(self.strengths(mu), default=0.0)
-            if best < worst:
-                worst, worst_point = best, point
-        return worst, worst_point
+            s = self.strengths(mu)
+            for o, idx in rules_of.items():
+                best = max((s[k] for k in idx), default=0.0)
+                if best < worst[o][0]:
+                    worst[o] = (best, point)
+        return worst
 
     def describe(self) -> dict[str, Any]:
         """Статическое описание системы: переменные, термы, правила, операции."""

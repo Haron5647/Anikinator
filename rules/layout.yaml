@@ -1,0 +1,41 @@
+# Блок «Раскладка»: какие кнопки держать на экране, а какие убрать в меню «Ещё».
+# Вызывается для каждой кнопки на каждом шаге.
+
+name: Раскладка
+resolution: 201
+defaults: {visibility: 0.6}
+
+inputs:
+  - name: usage
+    label: частота
+    range: [0, 1]
+    terms:
+      rare:      {label: редко,  mf: [trap, 0, 0, 0.05, 0.15]}
+      sometimes: {label: иногда, mf: [tri, 0.08, 0.25, 0.45]}
+      often:     {label: часто,  mf: [trap, 0.3, 0.5, 1, 1]}
+
+  - name: since
+    label: давность
+    unit: шагов
+    range: [0, 20]
+    terms:
+      recent:  {label: недавно,      mf: [trap, 0, 0, 2, 4]}
+      long:    {label: давно,        mf: [tri, 3, 6, 10]}
+      ancient: {label: совсем давно, mf: [trap, 8, 12, 20, 20]}
+
+  - name: importance
+    label: важность
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.25, 0.45]}
+      mid:  {label: средняя, mf: [tri, 0.3, 0.5, 0.7]}
+      high: {label: высокая, mf: [trap, 0.55, 0.75, 1, 1]}
+
+outputs:
+  - name: visibility
+    label: видимость
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокая, mf: [trap, 0.6, 0.85, 1, 1]}

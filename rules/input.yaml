@@ -1,0 +1,69 @@
+# Блок «Ввод»: каким способом пользователю удобнее задавать параметры и команды.
+# Вызывается на старте сессии и каждые 5 шагов.
+# Функции принадлежности: [trap, a, b, c, d] — трапеция, [tri, a, b, c] — треугольник.
+
+name: Ввод
+resolution: 201
+defaults: {voice: 0.5, search: 0.5}
+
+inputs:
+  - name: voice_share
+    label: доля голоса
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.15, 0.35]}
+      mid:  {label: средняя, mf: [tri, 0.2, 0.45, 0.7]}
+      high: {label: высокая, mf: [trap, 0.55, 0.75, 1, 1]}
+
+  - name: text_share
+    label: доля текста
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.15, 0.35]}
+      mid:  {label: средняя, mf: [tri, 0.2, 0.45, 0.7]}
+      high: {label: высокая, mf: [trap, 0.55, 0.75, 1, 1]}
+
+  - name: noise
+    label: шум
+    unit: дБ
+    range: [20, 90]
+    terms:
+      low:  {label: низкий,  mf: [trap, 20, 20, 40, 50]}
+      mid:  {label: средний, mf: [tri, 40, 55, 70]}
+      high: {label: высокий, mf: [trap, 60, 72, 90, 90]}
+
+  - name: hour
+    label: время
+    unit: ч
+    range: [0, 24]
+    period: 24          # циклическая шкала: ночь переходит через полночь
+    terms:
+      night:   {label: ночь,  mf: [trap, 21, 23, 29, 31]}
+      morning: {label: утро,  mf: [trap, 5, 7, 10, 12]}
+      day:     {label: день,  mf: [trap, 10, 12, 16, 18]}
+      evening: {label: вечер, mf: [trap, 16, 18, 21, 23]}
+
+  - name: asr
+    label: распознавание
+    range: [0, 1]
+    terms:
+      bad:  {label: плохое,  mf: [trap, 0, 0, 0.4, 0.6]}
+      ok:   {label: среднее, mf: [tri, 0.4, 0.65, 0.85]}
+      good: {label: хорошее, mf: [trap, 0.7, 0.85, 1, 1]}
+
+outputs:
+  - name: voice
+    label: голос
+    range: [0, 1]
+    terms:
+      low:  {label: низкий,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средний, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокий, mf: [trap, 0.6, 0.85, 1, 1]}
+
+  - name: search
+    label: поиск
+    range: [0, 1]
+    terms:
+      low:  {label: низкий,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средний, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокий, mf: [trap, 0.6, 0.85, 1, 1]}

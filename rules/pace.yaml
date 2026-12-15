@@ -1,0 +1,72 @@
+# Блок «Темп»: на какой стадии подбор, сколько карточек показать, предлагать ли «Удиви меня».
+# Вызывается на каждом шаге.
+
+name: Темп
+resolution: 201
+defaults: {stage: 0.2, cards: 3, surprise: 0.2}
+
+inputs:
+  - name: reactions
+    label: реакций
+    range: [0, 15]
+    terms:
+      few:  {label: мало,   mf: [trap, 0, 0, 2, 4]}
+      some: {label: средне, mf: [tri, 2, 5, 8]}
+      many: {label: много,  mf: [trap, 6, 9, 15, 15]}
+
+  - name: volatility
+    label: изменчивость
+    range: [0, 0.04]    # среднее |ΔLike| за 3 шага; в симуляциях устоявшийся профиль ≈ 0.005–0.01
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.008, 0.014]}
+      mid:  {label: средняя, mf: [tri, 0.008, 0.016, 0.026]}
+      high: {label: высокая, mf: [trap, 0.02, 0.028, 0.04, 0.04]}
+
+  - name: speed
+    label: скорость
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.2, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокая, mf: [trap, 0.6, 0.8, 1, 1]}
+
+  - name: misses
+    label: оба мимо
+    range: [0, 4]
+    terms:
+      few:  {label: мало,   mf: [trap, 0, 0, 0.3, 1]}
+      some: {label: средне, mf: [tri, 0.3, 1.2, 2.2]}
+      many: {label: много,  mf: [trap, 1.5, 2.5, 4, 4]}
+
+  - name: best
+    label: лучший
+    range: [0, 1]
+    terms:
+      low:  {label: низкий,  mf: [trap, 0, 0, 0.25, 0.4]}
+      mid:  {label: средний, mf: [tri, 0.3, 0.45, 0.6]}
+      high: {label: высокий, mf: [trap, 0.5, 0.65, 1, 1]}
+
+outputs:
+  - name: stage
+    label: стадия
+    range: [0, 1]
+    terms:
+      explore:   {label: исследовать,   mf: [trap, 0, 0, 0.2, 0.4]}
+      refine:    {label: уточнять,      mf: [tri, 0.3, 0.5, 0.7]}
+      recommend: {label: рекомендовать, mf: [trap, 0.6, 0.8, 1, 1]}
+
+  - name: cards
+    label: карточек
+    range: [1, 4]
+    terms:
+      few:  {label: мало,   mf: [trap, 1, 1, 1.2, 2]}
+      some: {label: средне, mf: [tri, 1.8, 2.6, 3.4]}
+      many: {label: много,  mf: [trap, 3, 3.6, 4, 4]}
+
+  - name: surprise
+    label: удиви меня
+    range: [0, 1]
+    terms:
+      low:  {label: низко,  mf: [trap, 0, 0, 0.2, 0.4]}
+      mid:  {label: средне, mf: [tri, 0.3, 0.5, 0.7]}
+      high: {label: высоко, mf: [trap, 0.6, 0.8, 1, 1]}

@@ -137,6 +137,39 @@ moods:
 # ---------------------------------------------------------------- интерфейс
 behavior:
   smoothing: 0.2                     # s ← (1 − α)·s + α·x
+  # стартовые значения статистики по ответу анкеты «как удобнее общаться?»
+  initial:
+    voice:   {voice_share: 0.7,  text_share: 0.1}
+    text:    {voice_share: 0.1,  text_share: 0.7}
+    buttons: {voice_share: 0.15, text_share: 0.15}
+    unknown: {voice_share: 0.3,  text_share: 0.3}
+  initial_asr_success: 0.8           # пока распознавание не пробовали
+  initial_noise_db: 40
+  initial_dwell_s: 8
+  initial_decision_s: 10
+  # шум: Web Audio даёт RMS в dBFS (≤ 0); приблизительный перевод в дБ: dB = dBFS + offset
+  noise_dbfs_offset: 100
+
+ui_blocks:                           # переменные — rules/<блок>.yaml, правила — rules/<блок>.txt
+  - input
+  - output
+  - pace
+  - layout
+
+pace:
+  # скорость решений ∈ [0, 1]: решение за fast_s секунд и быстрее — 1, за slow_s и дольше — 0
+  speed_fast_s: 4
+  speed_slow_s: 30
+
+# кнопки для блока «Раскладка»: важность (насколько вредно прятать)
+buttons:
+  both_missed: {label: оба мимо, importance: 0.9}
+  watched:     {label: смотрел(а), importance: 0.6}
+  details:     {label: подробнее, importance: 0.5}
+  trailer:     {label: трейлер, importance: 0.5}
+  back:        {label: назад, importance: 0.3}
+  repeat:      {label: повтори, importance: 0.3}
+  filters:     {label: фильтры, importance: 0.4}
 
 ui:
   input_block_every_n_steps: 5
@@ -145,6 +178,10 @@ ui:
   voice_mode_thresholds: [0.35, 0.65]  # без голоса | с микрофоном | голос главный
   search_bar_threshold: 0.5
   layout_hide_threshold: 0.35        # блок «Раскладка»: ниже — кнопка уходит в меню
+  detail_thresholds: [0.36, 0.64]    # коротко (1 строка) | средне (3 строки) | подробно
+  speak_threshold: 0.5               # озвучивать карточку
+  autotrailer_threshold: 0.6         # запускать трейлер сам (без звука)
+  surprise_threshold: 0.5            # выделить кнопку «Удиви меня»
   cards_min: 1
   cards_max: 4
 

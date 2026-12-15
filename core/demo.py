@@ -7,14 +7,15 @@
 Автоматически, со «скрытым вкусом» (показывает, как подбор сходится):
   python -m core.demo --auto "Тетрадь смерти" --query "хочу аниме понервничать"
 
-Стадию и число карточек здесь выбирает временное чёткое правило simple_pace;
-в веб-интерфейсе это делает нечёткий блок «Темп».
+Стадию и число карточек выбирает нечёткий блок «Темп» (rules/pace.txt);
+с --simple-pace — чёткое правило simple_pace для сравнения.
 """
 from __future__ import annotations
 
 import argparse
 import sys
 import textwrap
+import time
 
 import numpy as np
 
@@ -26,6 +27,8 @@ from core.recommender import (
     format_duration, simple_pace,
 )
 from core.search import TitleIndex
+from core.behavior import BehaviorStats
+from core.ui_controller import UIController
 
 HELP = ("Команды: номер карточки — выбрать; 0 — оба мимо; с2+ / с2- — смотрел(а) №2, понравилось / нет;\n"
         "         п2 — подробнее о №2; у — удиви меня; выход")
@@ -37,6 +40,29 @@ def _setup_console() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
         except (AttributeError, ValueError):
             pass
+
+
+def ask(prompt: str = "") -> str:
+    """input(), но конец ввода (Ctrl+Z / Ctrl+D, закончился pipe) = «выход»."""
+    try:
+        return input(prompt)
+    except EOFError:
+        print()
+        raise SystemExit(0)
+
+
+def next_pace(session: SelectionSession, stats: BehaviorStats, ui: UIController | None, verbose: bool = False):
+    """Стадия и k: нечёткий блок «Темп» (или чёткое simple_pace, если ui = None)."""
+    if ui is None:
+        return simple_pace(session.profile.n_informative, session.best_score(), session.both_missed_streak,
+                           session.after_rejection)
+    d = ui.decide_pace(session.profile.n_informative, session.profile.volatility, stats.decision_s,
+                       session.both_missed_streak, session.best_score(), session.after_rejection)
+    if verbose:
+        fired = ", ".join(f"{a.rule.id} {a.strength:.2f}" for a in d.result.fired()[:3])
+        print(f"  «Темп»: стадия {d.stage_value:.2f}, карточек {d.cards_value:.2f}, удиви {d.surprise:.2f}"
+              f" ← {fired}" + (f" [{d.forced}]" if d.forced else ""))
+    return d
 
 
 def show_card(cat: Catalog, card: Card, n: int | None = None, full: bool = False) -> None:
@@ -65,7 +91,7 @@ def show_profile(cat: Catalog, p: TasteProfile, k: int = 4) -> None:
 def ask_params(cat: Catalog, index: TitleIndex, query: str | None) -> SessionParams:
     if query is None:
         print("Что сегодня? Например: «смешное аниме на вечер», «как Унесённые призраками, но короче».")
-        query = input("> ").strip()
+        query = ask("> ").strip()
     intent = parse_query(query, index)
     print("Понял:", ", ".join(intent.understood) or "ничего конкретного — подберу из всего")
     return SessionParams.from_intent(cat, intent)
@@ -73,10 +99,10 @@ def ask_params(cat: Catalog, index: TitleIndex, query: str | None) -> SessionPar
 
 def questionnaire(cat: Catalog, index: TitleIndex, profile: TasteProfile) -> None:
     print("Короткая анкета (Enter — пропустить).")
-    liked = parse_query(input("Любимые жанры и темы: ")).features
-    disliked = parse_query(input("Что точно не нравится: ")).features
+    liked = parse_query(ask("Любимые жанры и темы: ")).features
+    disliked = parse_query(ask("Что точно не нравится: ")).features
     favorites = []
-    for name in input("До трёх любимых тайтлов через «;»: ").split(";")[:3]:
+    for name in ask("До трёх любимых тайтлов через «;»: ").split(";")[:3]:
         if name.strip() and (m := index.best(name)):
             print(f"  нашёл: {m.title}")
             favorites.append(cat.features[m.index])
@@ -87,15 +113,15 @@ def questionnaire(cat: Catalog, index: TitleIndex, profile: TasteProfile) -> Non
     )
 
 
-def interactive(cat: Catalog, rec: Recommender, query: str | None) -> None:
+def interactive(cat: Catalog, rec: Recommender, query: str | None, ui: UIController | None) -> None:
     index = TitleIndex(cat)
     profile = TasteProfile(len(cat.feature_names))
+    stats = BehaviorStats.initial("text", asr_available=False)
     questionnaire(cat, index, profile)
     session = SelectionSession(rec, profile, ask_params(cat, index, query))
     print(HELP)
     while True:
-        pace = simple_pace(profile.n_informative, session.best_score(), session.both_missed_streak,
-                           session.after_rejection)
+        pace = next_pace(session, stats, ui, verbose=True)
         print(f"\n— шаг {session.steps + 1}: стадия «{STAGE_LABELS[pace.stage]}», карточек {pace.k}")
         cards = session.next_cards(pace.stage, pace.k)
         if not cards:
@@ -104,7 +130,7 @@ def interactive(cat: Catalog, rec: Recommender, query: str | None) -> None:
         if pace.stage == "recommend":
             show_card(cat, cards[0], full=True)
             print("Почему:", session.explain(cards[0].uid).text)
-            if input("Беру? (да/нет) > ").strip().lower().startswith("д"):
+            if ask("Беру? (да/нет) > ").strip().lower().startswith("д"):
                 session.accept(cards[0].uid)
                 print("Приятного просмотра!")
                 return
@@ -113,8 +139,9 @@ def interactive(cat: Catalog, rec: Recommender, query: str | None) -> None:
             continue
         for n, c in enumerate(cards, 1):
             show_card(cat, c, n)
+        started, details = time.monotonic(), False
         while True:
-            cmd = input("> ").strip().lower()
+            cmd = ask("> ").strip().lower()
             if cmd in {"выход", "q", "exit"}:
                 return
             if cmd.isdigit() and 1 <= int(cmd) <= len(cards):
@@ -130,6 +157,7 @@ def interactive(cat: Catalog, rec: Recommender, query: str | None) -> None:
                     print("  отмечено, этот тайтл больше не покажу")
                     continue
             if cmd.startswith("п") and cmd[1:].isdigit() and 1 <= int(cmd[1:]) <= len(cards):
+                details = True
                 show_card(cat, cards[int(cmd[1:]) - 1], int(cmd[1:]), full=True)
                 continue
             if cmd in {"у", "удиви", "удиви меня"}:
@@ -138,10 +166,12 @@ def interactive(cat: Catalog, rec: Recommender, query: str | None) -> None:
                     cards = [c]
                 continue
             print(HELP)
+        stats.end_step(time.monotonic() - started, len(cards), details_opened=details)
         show_profile(cat, profile)
 
 
-def auto(cat: Catalog, rec: Recommender, taste_title: str, query: str, seed: int, max_steps: int) -> None:
+def auto(cat: Catalog, rec: Recommender, taste_title: str, query: str, seed: int, max_steps: int,
+         ui: UIController | None) -> None:
     """Скрытый вкус = признаки тайтла taste_title; выбирает карточку с наибольшим сходством."""
     index = TitleIndex(cat)
     m = index.best(taste_title)
@@ -155,10 +185,10 @@ def auto(cat: Catalog, rec: Recommender, taste_title: str, query: str, seed: int
     params = SessionParams.from_intent(cat, parse_query(query, index))
     session = SelectionSession(rec, profile, params)
     session.rejected.add(m.uid)       # сам эталон не рекомендуем
-    print(f"Скрытый вкус: «{m.title}»; запрос: «{query}»\n")
+    stats = BehaviorStats.initial("buttons")
+    print(f"Скрытый вкус: «{m.title}»; запрос: «{query}»; темп: {'нечёткий' if ui else 'чёткий'}\n")
     for step in range(1, max_steps + 1):
-        pace = simple_pace(profile.n_informative, session.best_score(), session.both_missed_streak,
-                           session.after_rejection)
+        pace = next_pace(session, stats, ui)
         cards = session.next_cards(pace.stage, pace.k)
         if not cards:
             print("Кандидаты закончились.")
@@ -174,6 +204,7 @@ def auto(cat: Catalog, rec: Recommender, taste_title: str, query: str, seed: int
             session.reject_recommendation(c.uid)
             continue
         sims = [sim(c.index) + rng.normal(0, 0.05) for c in cards]
+        stats.end_step(float(rng.uniform(3, 6)) * len(cards), len(cards))   # ~3–6 с на карточку
         names = ", ".join(f"{cat.df.at[c.index, 'title']} ({s:.2f})" for c, s in zip(cards, sims))
         if max(sims) < 0.15:
             session.both_missed()
@@ -193,16 +224,18 @@ def main() -> None:
     parser.add_argument("--auto", metavar="ТАЙТЛ", help="симуляция: скрытый вкус как у этого тайтла")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--steps", type=int, default=15)
+    parser.add_argument("--simple-pace", action="store_true", help="чёткое правило темпа вместо блока «Темп»")
     args = parser.parse_args()
 
     cat = load_catalog(catalog_dir(prefer_full=not args.sample))
     rec = Recommender(cat)
     print(f"Каталог: {len(cat)} тайтлов ({cat.origin}). Настроения: {', '.join(MOOD_LABELS.values())}; "
           f"время: {', '.join(TIME_LABELS.values())}.")
+    ui = None if args.simple_pace else UIController()
     if args.auto:
-        auto(cat, rec, args.auto, args.query or "", args.seed, args.steps)
+        auto(cat, rec, args.auto, args.query or "", args.seed, args.steps, ui)
     else:
-        interactive(cat, rec, args.query)
+        interactive(cat, rec, args.query, ui)
 
 
 if __name__ == "__main__":

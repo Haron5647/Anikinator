@@ -1,0 +1,73 @@
+# Блок «Вывод»: как показать карточку — сколько текста, озвучивать ли, запускать ли трейлер.
+# Вызывается для каждой карточки (вход «подходящесть» у каждой свой).
+
+name: Вывод
+resolution: 201
+defaults: {detail: 0.5, speak: 0.3, autotrailer: 0.2}
+
+inputs:
+  - name: details_rate
+    label: подробнее
+    range: [0, 1]
+    terms:
+      rare:      {label: редко,  mf: [trap, 0, 0, 0.1, 0.3]}
+      sometimes: {label: иногда, mf: [tri, 0.15, 0.4, 0.65]}
+      often:     {label: часто,  mf: [trap, 0.5, 0.7, 1, 1]}
+
+  - name: trailer_rate
+    label: трейлеры
+    range: [0, 1]
+    terms:
+      rare:      {label: редко,  mf: [trap, 0, 0, 0.1, 0.3]}
+      sometimes: {label: иногда, mf: [tri, 0.15, 0.4, 0.65]}
+      often:     {label: часто,  mf: [trap, 0.5, 0.7, 1, 1]}
+
+  - name: dwell
+    label: время на карточку
+    unit: с
+    range: [0, 40]
+    terms:
+      low:  {label: малое,   mf: [trap, 0, 0, 3, 6]}
+      mid:  {label: среднее, mf: [tri, 4, 9, 15]}
+      high: {label: большое, mf: [trap, 12, 18, 40, 40]}
+
+  - name: voice_session
+    label: голосовость
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.2, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокая, mf: [trap, 0.6, 0.8, 1, 1]}
+
+  - name: card_fit
+    label: подходящесть
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.2, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.45, 0.65]}
+      high: {label: высокая, mf: [trap, 0.5, 0.7, 1, 1]}
+
+outputs:
+  - name: detail
+    label: подробность
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокая, mf: [trap, 0.6, 0.85, 1, 1]}
+
+  - name: speak
+    label: озвучка
+    range: [0, 1]
+    terms:
+      low:  {label: низкая,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средняя, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокая, mf: [trap, 0.6, 0.85, 1, 1]}
+
+  - name: autotrailer
+    label: автотрейлер
+    range: [0, 1]
+    terms:
+      low:  {label: низкий,  mf: [trap, 0, 0, 0.15, 0.4]}
+      mid:  {label: средний, mf: [tri, 0.25, 0.5, 0.75]}
+      high: {label: высокий, mf: [trap, 0.6, 0.85, 1, 1]}
