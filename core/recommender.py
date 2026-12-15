@@ -227,8 +227,13 @@ class Recommender:
         else:
             time = np.ones(len(self.T))
         quality = r["score_quality_base"] + (1 - r["score_quality_base"]) * self.rating
-        score = like * (1 - dis) * mood * time * quality
-        return {"like": like, "dis": dis, "mood": mood, "time": time, "quality": quality, "score": score}
+        # «как X» без явного типа: тот же тип, что у X, предпочтительнее (мягко, не фильтром)
+        kind = np.ones(len(self.T))
+        if params.reference_uid and not params.types:
+            kind = np.where(self.types == self.types[self.row(params.reference_uid)], 1.0, r["reference_other_type"])
+        score = like * (1 - dis) * mood * time * kind * quality
+        return {"like": like, "dis": dis, "mood": mood, "time": time, "kind": kind, "quality": quality,
+                "score": score}
 
     def target_match(self, params: SessionParams) -> np.ndarray | None:
         """Совпадение с целью сессии.
@@ -249,7 +254,7 @@ class Recommender:
 
     def explore_scores(self, profile: TasteProfile, f: dict[str, np.ndarray]) -> np.ndarray:
         explore = (self.T * profile.uncertainty()).sum(1) / self.sumT
-        result = explore * (1 - f["dis"]) * f["time"] * self.rating
+        result = explore * (1 - f["dis"]) * f["time"] * f["kind"] * self.rating
         if self.cfg.get("explore_use_mood", False):
             result = result * f["mood"]
         return result

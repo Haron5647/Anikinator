@@ -120,6 +120,7 @@ recommender:
   explore_use_mood: true
   # объяснение: признак упоминается, если его вклад min(Like, t) не меньше
   explanation_min_contribution: 0.15
+  reference_other_type: 0.7          # «как X» без типа: множитель для тайтлов другого типа, чем X
 
 # бюджет времени, трапеции над минутами: [a, b, c, d]
 time_budget:
@@ -186,9 +187,13 @@ ui:
   cards_max: 4
 
 session:
-  storage: memory                    # memory (по ТЗ: удаляется после сессии) | sqlite
+  storage: memory                    # только в памяти: сессия удаляется после простоя или по кнопке «Завершить»
   idle_ttl_minutes: 30
-  anonymous_log: false               # анонимный лог шагов для эксперимента
+  sweep_interval_s: 60               # как часто удалять просроченные сессии
+  max_sessions: 1000                 # больше — самая давняя по активности удаляется
+  undo_depth: 10                     # сколько шагов можно отменить командой «назад»
+  anonymous_log: false               # анонимный лог шагов для эксперимента (без названий запросов и тайтлов анкеты)
+  log_file: logs/sessions.jsonl
 
 nlu:
   title_match_min_score: 80          # rapidfuzz, 0–100

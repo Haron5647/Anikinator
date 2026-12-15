@@ -105,11 +105,46 @@ like  = 0.2 + 0.8 · Σ min(Like(g), t(g)) / Σ t(g)
 dis   = Σ min(Dislike(g), t(g)) / Σ t(g)
 mood  = 1 − max(|Δ лёгкость|, |Δ напряжённость|)
 time  = μ_бюджет(длительность)
-score = like · (1 − dis) · mood · time · (0.7 + 0.3 · оценка)
+kind  = 1, или 0.7 для другого типа, чем у X в запросе «как X» без явного типа
+score = like · (1 − dis) · mood · time · kind · (0.7 + 0.3 · оценка)
 ```
 
 Свободный запрос («что-то как „Унесённые призраками“, но короче») разбирается
 словарём `data/mappings/lexicon.yaml`, названия ищутся через rapidfuzz.
+
+## Нечёткие блоки интерфейса
+
+Четыре системы Мамдани (`core/ui_controller.py`), правила в `rules/*.txt`:
+«Ввод» (голос / карточки / поиск), «Вывод» (подробность, озвучка, автотрейлер),
+«Темп» (стадия подбора, число карточек, «Удиви меня»), «Раскладка» (какие кнопки
+на экране). Описание для отчёта со всеми правилами и примерами:
+
+```powershell
+python -m core.rules_report        # → docs/fuzzy_blocks.md
+```
+
+## API
+
+```powershell
+python -m api.main                 # http://127.0.0.1:8000, документация — /docs
+python -m api.main --sample        # на маленьком каталоге из репозитория
+```
+
+Логинов нет. Сессия создаётся `POST /api/session` и живёт только в памяти
+сервера: удаляется через 30 минут простоя, по `DELETE /api/session/{id}` или при
+перезапуске. На диск ничего о пользователе не пишется (анонимный лог для
+эксперимента — `session.anonymous_log` в `config.yaml`, по умолчанию выключен).
+
+| Запрос | Что делает |
+|---|---|
+| `GET /api/meta`, `/api/search?q=`, `/api/rules` | признаки, типы, пороги; поиск тайтла; базы правил |
+| `GET /api/poster/{uid}` | постер (скачивается при первом показе и кэшируется) |
+| `POST /api/session` | новая сессия: `asr_available`, `preference`, `hour` |
+| `POST /api/session/{id}/questionnaire` | анкета или `{"skip": true}` |
+| `POST /api/session/{id}/params` | «Что сегодня?»: `query` и/или `types`, `mood`, `time_budget`, `reference_uid` |
+| `POST /api/session/{id}/action` | `choose`, `both_missed`, `watched`, `details`, `trailer`, `surprise`, `accept`, `reject`, `back`, `repeat` |
+| `POST /api/session/{id}/telemetry` | шум, успех распознавания, доступность микрофона |
+| `GET /api/session/{id}/why` | полный ход нечёткого вывода — панель «Почему так?» |
 
 ## Структура
 

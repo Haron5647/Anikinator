@@ -14,3 +14,4 @@ pytest>=8.0
 scikit-fuzzy>=0.5
 scipy>=1.11        # нужна scikit-fuzzy
 networkx>=3.0      # нужна scikit-fuzzy
+httpx2>=2.0         # TestClient FastAPI/Starlette в тестах API

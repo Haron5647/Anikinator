@@ -77,7 +77,7 @@ def show_card(cat: Catalog, card: Card, n: int | None = None, full: bool = False
     print(textwrap.indent(textwrap.fill(text, 96), "    "))
     f = card.factors
     print(f"    score {f['score']:.3f} = like {f['like']:.2f} · (1−dis {f['dis']:.2f}) · mood {f['mood']:.2f}"
-          f" · time {f['time']:.2f} · quality {f['quality']:.2f}")
+          f" · time {f['time']:.2f} · kind {f['kind']:.2f} · quality {f['quality']:.2f}")
 
 
 def show_profile(cat: Catalog, p: TasteProfile, k: int = 4) -> None:
