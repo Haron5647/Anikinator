@@ -106,8 +106,11 @@ def anime_items(anime: Iterable[dict[str, Any]], shiki: Iterable[dict[str, Any]]
     min_pop = c["min_popularity"]["anime"]
     out: list[Item] = []
     excluded = set(c.get("exclude_anilist_genres", ["Hentai"]))
+    excluded_formats = set(c.get("exclude_anime_formats", []))
     for a in anime:
         if a.get("isAdult") or excluded & set(a.get("genres") or []):
+            continue
+        if a.get("format") in excluded_formats:
             continue
         pop = a.get("popularity")
         if pop is not None and pop < min_pop:
@@ -139,6 +142,7 @@ def anime_items(anime: Iterable[dict[str, Any]], shiki: Iterable[dict[str, Any]]
                 "source": a.get("source", "anilist"),
                 "title": title,
                 "title_orig": titles.get("romaji") or titles.get("english") or title,
+                "title_en": titles.get("english"),
                 "year": _year(a.get("startDate")),
                 "format": fmt,
                 "episodes": int(episodes),
@@ -183,7 +187,16 @@ def _episode_minutes(row: pd.Series, defaults: dict[str, int]) -> float:
     return defaults["other"]
 
 
-def tmdb_items(movies: pd.DataFrame, tv: pd.DataFrame, ru: dict[str, dict[str, Any]], m: Mappings, cfg: dict[str, Any]) -> list[Item]:
+def tmdb_items(
+    movies: pd.DataFrame,
+    tv: pd.DataFrame,
+    ru: dict[str, dict[str, Any]],
+    m: Mappings,
+    cfg: dict[str, Any],
+    wikidata_ru: dict[str, str] | None = None,
+) -> list[Item]:
+    """ru — русские тексты из TMDB API, wikidata_ru — русские названия из Wikidata."""
+    wikidata_ru = wikidata_ru or {}
     c = cfg["catalog"]
     mu_cfg = c["tmdb_genre_mu"]
     min_votes = c["min_popularity"]
@@ -202,16 +215,17 @@ def tmdb_items(movies: pd.DataFrame, tv: pd.DataFrame, ru: dict[str, dict[str, A
             return None
         if media == "movie":
             title_orig = row["original_title"] if row["original_language"] == "en" else row["title"]
-            title = tr.get("title") or row["title"]
+            title_en = row["title"]
             date, episodes, ep_min = row.get("release_date"), 1, float(row["runtime"])
             fmt = "MOVIE"
         else:
             title_orig = row["original_name"] if row["original_language"] == "en" else row["name"]
-            title = tr.get("title") or row["name"]
+            title_en = row["name"]
             date = row.get("first_air_date")
             episodes = int(row["number_of_episodes"]) if row["number_of_episodes"] > 0 else 10
             ep_min = _episode_minutes(row, c["default_episode_minutes"])
             fmt = "TV"
+        title = tr.get("title") or wikidata_ru.get(key) or title_en
         year = int(str(date)[:4]) if isinstance(date, str) and str(date)[:4].isdigit() else None
         mu = tmdb_features(row["genres"], row.get("keywords"), m, mu_cfg)
         light, tense = mood_of(mu, m)
@@ -222,6 +236,7 @@ def tmdb_items(movies: pd.DataFrame, tv: pd.DataFrame, ru: dict[str, dict[str, A
                 "source": "tmdb",
                 "title": title,
                 "title_orig": title_orig,
+                "title_en": title_en,
                 "year": year,
                 "format": fmt,
                 "episodes": episodes,
@@ -255,6 +270,8 @@ def assemble(items: list[Item], m: Mappings, cfg: dict[str, Any]) -> tuple[pd.Da
     seen: set[str] = set()
     unique = [it for it in items if not (it.row["uid"] in seen or seen.add(it.row["uid"]))]  # type: ignore[func-returns-value]
     unique = [it for it in unique if it.row["score"] >= c["min_score"]]
+    min_dur = c.get("min_duration_min", {})
+    unique = [it for it in unique if it.row["duration_min"] >= min_dur.get(it.row["type"], 0)]
     if c.get("drop_featureless", True):
         unique = [it for it in unique if it.features.sum() > 0]
 
@@ -288,7 +305,7 @@ def save(df: pd.DataFrame, feats: np.ndarray, out_dir: Path, m: Mappings, origin
     (out_dir / "catalog_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def load_sources(sample: bool) -> tuple[list[dict], list[dict], pd.DataFrame, pd.DataFrame, dict]:
+def load_sources(sample: bool) -> tuple[list[dict], list[dict], pd.DataFrame, pd.DataFrame, dict, dict]:
     cfg = load_config()
     if sample:
         d = cfg.path("sample_dir")
@@ -307,14 +324,17 @@ def load_sources(sample: bool) -> tuple[list[dict], list[dict], pd.DataFrame, pd
         movies = pd.read_csv(d / "tmdb_movies.csv.gz")
         tv = pd.read_csv(d / "tmdb_tv.csv.gz")
         ru = read_json_gz(d / "tmdb_ru.json.gz") if (d / "tmdb_ru.json.gz").exists() else {}
-    return anime, shiki, movies, tv, ru
+    # русские названия из Wikidata покрывают и маленький каталог (он — срез полного)
+    wd = cfg.path("snapshots_dir") / "tmdb_wikidata_ru.json.gz"
+    wikidata_ru = read_json_gz(wd) if wd.exists() else {}
+    return anime, shiki, movies, tv, ru, wikidata_ru
 
 
 def build(sample: bool) -> tuple[pd.DataFrame, np.ndarray, Path]:
     cfg = load_config()
     m = load_mappings()
-    anime, shiki, movies, tv, ru = load_sources(sample)
-    items = anime_items(anime, shiki, m, cfg) + tmdb_items(movies, tv, ru, m, cfg)
+    anime, shiki, movies, tv, ru, wikidata_ru = load_sources(sample)
+    items = anime_items(anime, shiki, m, cfg) + tmdb_items(movies, tv, ru, m, cfg, wikidata_ru)
     df, feats = assemble(items, m, cfg)
     out_dir = cfg.path("sample_built_dir") if sample else cfg.path("catalog_dir")
     save(df, feats, out_dir, m, "sample" if sample else "full")
@@ -328,7 +348,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     df, feats, out_dir = build(args.sample)
     log.info("Каталог: %d тайтлов %s, признаков %d → %s", len(df), df["type"].value_counts().to_dict(), feats.shape[1], out_dir)
-    log.info("Русские описания: %.0f%%", 100 * (df["desc_lang"] == "ru").mean())
+    log.info("Русские описания: %.0f%%, русские названия: %.0f%%", 100 * (df["desc_lang"] == "ru").mean(),
+             100 * df["title"].str.contains("[А-Яа-яЁё]").mean())
     no_feat = int((feats.sum(axis=1) == 0).sum())
     if no_feat:
         log.warning("Тайтлов без единого признака: %d", no_feat)

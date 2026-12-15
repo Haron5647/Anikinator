@@ -135,8 +135,8 @@ def test_filter_tv_excludes_reality() -> None:
 # ------------------------------------------------------------------ сборка маленького каталога
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    anime, shiki, movies, tv, ru = bc.load_sources(sample=True)
-    items = bc.anime_items(anime, shiki, M, CFG) + bc.tmdb_items(movies, tv, ru, M, CFG)
+    anime, shiki, movies, tv, ru, wikidata_ru = bc.load_sources(sample=True)
+    items = bc.anime_items(anime, shiki, M, CFG) + bc.tmdb_items(movies, tv, ru, M, CFG, wikidata_ru)
     df, feats = bc.assemble(items, M, CFG)
     out = tmp_path_factory.mktemp("catalog")
     bc.save(df, feats, out, M, "sample")
@@ -168,8 +168,16 @@ def test_anime_has_russian_titles(built: Path) -> None:
 
 def test_moods_make_sense(built: Path) -> None:
     df = load_catalog(built).df.set_index("title")
-    assert df.loc["Тетрадь смерти", "tension"] > df.loc["Shrek", "tension"]
-    assert df.loc["Shrek", "lightness"] > df.loc["Тетрадь смерти", "lightness"]
+    assert df.loc["Тетрадь смерти", "tension"] > df.loc["Шрек", "tension"]
+    assert df.loc["Шрек", "lightness"] > df.loc["Тетрадь смерти", "lightness"]
+
+
+def test_tmdb_titles_russian_from_wikidata(built: Path) -> None:
+    df = load_catalog(built).df
+    tmdb = df[df["source"] == "tmdb"]
+    assert tmdb["title"].str.contains("[А-Яа-яЁё]").mean() > 0.8
+    shrek = df[df["title"] == "Шрек"].iloc[0]
+    assert shrek["title_en"] == "Shrek"
 
 
 def test_trailers_from_anilist(built: Path) -> None:

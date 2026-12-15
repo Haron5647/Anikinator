@@ -34,6 +34,11 @@ sources:
   tmdb_images:
     base_url: https://image.tmdb.org/t/p
     poster_size: w342
+  wikidata:                          # русские названия фильмов и сериалов TMDB
+    url: https://query.wikidata.org/sparql
+    user_agent: Anikinator/0.1 (student project)
+    batch_size: 300
+    min_interval_s: 1.0
   manami:
     url: https://github.com/manami-project/anime-offline-database/releases/latest/download/anime-offline-database-minified.json
   http:
@@ -51,6 +56,12 @@ catalog:
   min_score: 0.0                     # нормированная оценка [0, 1]
   exclude_anilist_genres: [Hentai]   # можно добавить Ecchi
   drop_featureless: true             # тайтлы без единого признака подбор не умеет сравнивать
+  exclude_anime_formats: [SPECIAL]   # спецвыпуски — дополнения к сериалам, а не самостоятельный просмотр
+  min_duration_min:                  # клипы и трейлеры отбрасываем (короткометражки мультфильмов оставляем)
+    anime: 20
+    cartoon: 5
+    movie: 40
+    series: 60
   # длина серии по умолчанию, если в дампе 0 (у ~половины сериалов TMDB)
   default_episode_minutes:
     animation: 22
@@ -85,12 +96,30 @@ tmdb_ru:
 recommender:
   like_floor: 0.2                    # like = floor + (1 - floor) · совпадение
   score_quality_base: 0.7            # (0.7 + 0.3 · оценка)
+  # оценка с поправкой на число голосов (байесовское среднее):
+  # s' = (v·s + m·C) / (v + m), C — средняя оценка типа, m = prior_votes_quantile голосов типа
+  prior_votes_quantile: 0.5
   recent_shown_window: 20            # сколько последних показанных не повторять
   eta_start: 0.3
   eta_decay: 0.9
   eta_min: 0.1
   watched_eta_mult: 1.5
   reject_eta_mult: 0.5               # отверг B при выбранном A: η/2
+  volatility_window: 3               # изменчивость профиля: средний |ΔLike| за последние шаги
+  # анкета
+  questionnaire_like: 0.6            # Like(g) для отмеченных любимых жанров
+  questionnaire_dislike: 0.7         # Dislike(g) для «точно не нравится»
+  favorite_like: 0.8                 # Like = max(Like, 0.8 · t(g)) для любимых тайтлов
+  # свободный запрос «как X, но короче/длиннее»
+  shorter_factor: 0.7                # «короче»: μ = 1 до 0.7·d, 0 к d
+  longer_factor: 1.3                 # «длиннее»: μ = 0 до d, 1 от 1.3·d
+  # «Удиви меня»: случайный выбор среди лучших по разведке
+  surprise_pool: 20
+  # разведка по ТЗ: explore · (1 − dis) · time · оценка; true — ещё и · mood,
+  # чтобы карточки-разведки не противоречили выбранному настроению
+  explore_use_mood: true
+  # объяснение: признак упоминается, если его вклад min(Like, t) не меньше
+  explanation_min_contribution: 0.15
 
 # бюджет времени, трапеции над минутами: [a, b, c, d]
 time_budget:

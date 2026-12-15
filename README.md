@@ -54,6 +54,7 @@ pytest
 python -m data.fetch_anilist          # всё аниме выше порога популярности (запасной путь: --source manami)
 python -m data.fetch_shikimori        # русские названия и описания аниме
 python -m data.load_tmdb_dumps        # фильтр дампов TMDB (с токеном: --ru для русских описаний)
+python -m data.fetch_wikidata_ru      # русские названия фильмов и сериалов из Wikidata
 python -m data.build_catalog          # → data/catalog/
 python -m data.prefetch_posters       # постеры топ-N в data/posters/ для работы без интернета
 ```
@@ -77,6 +78,7 @@ python -m data.build_catalog --sample # → data/sample_catalog/built/
 | [Shikimori](https://shikimori.io) GraphQL | русские названия и описания аниме | не нужен |
 | [TMDB](https://www.themoviedb.org) — дампы с Kaggle | мультфильмы, фильмы, сериалы | не нужен |
 | TMDB API | русские описания (необязательно) | `TMDB_TOKEN` в `.env` |
+| [Wikidata](https://www.wikidata.org) | русские названия фильмов и сериалов | не нужен |
 | [manami-project](https://github.com/manami-project/anime-offline-database) | запасной источник аниме | не нужен |
 
 Дампы TMDB (скачать вручную и положить в `data/raw/tmdb/`):
@@ -85,6 +87,29 @@ python -m data.build_catalog --sample # → data/sample_catalog/built/
 
 Токен TMDB: скопируй `.env.example` в `.env` и вставь API Read Access Token
 с https://www.themoviedb.org/settings/api. Файл `.env` в git не попадает.
+
+## Консольное демо подбора
+
+```powershell
+python -m core.demo                                   # анкета → «Что сегодня?» → карточки
+python -m core.demo --auto "Тетрадь смерти" --query "аниме, хочу понервничать"
+```
+
+Режим `--auto` — симуляция пользователя со скрытым вкусом: видно, как профиль
+уточняется и за сколько шагов подбор приходит к подходящей рекомендации.
+
+Подбор (`core/recommender.py`) считает для каждого тайтла
+
+```
+like  = 0.2 + 0.8 · Σ min(Like(g), t(g)) / Σ t(g)
+dis   = Σ min(Dislike(g), t(g)) / Σ t(g)
+mood  = 1 − max(|Δ лёгкость|, |Δ напряжённость|)
+time  = μ_бюджет(длительность)
+score = like · (1 − dis) · mood · time · (0.7 + 0.3 · оценка)
+```
+
+Свободный запрос («что-то как „Унесённые призраками“, но короче») разбирается
+словарём `data/mappings/lexicon.yaml`, названия ищутся через rapidfuzz.
 
 ## Структура
 

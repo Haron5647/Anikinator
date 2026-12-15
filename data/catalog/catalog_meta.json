@@ -1,12 +1,12 @@
 {
- "built_at": "2026-12-14T18:12:52+00:00",
+ "built_at": "2026-12-15T08:39:13+00:00",
  "origin": "full",
- "count": 14661,
+ "count": 14086,
  "by_type": {
-  "movie": 5838,
-  "anime": 5746,
-  "cartoon": 2186,
-  "series": 891
+  "movie": 5829,
+  "anime": 5243,
+  "cartoon": 2125,
+  "series": 889
  },
  "features": [
   "action",
